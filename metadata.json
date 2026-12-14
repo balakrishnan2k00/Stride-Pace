@@ -1,0 +1,8 @@
+{
+  "name": "Stride & Pace",
+  "description": "Mobile-first personal fitness goal tracker with daily push notifications, streak analytics, and offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

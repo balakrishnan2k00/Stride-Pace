@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "MachineLog": {
+      "title": "MachineLog",
+      "description": "A single cardio machine console workout log entry from either the Cross-Trainer (Elliptical) or Turbuster Treadmill console.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the exclusive owner.",
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email of the exclusive owner.",
+          "maxLength": 128
+        },
+        "machineType": {
+          "type": "string",
+          "enum": ["elliptical", "treadmill"],
+          "description": "Console machine identifier: elliptical (hand & leg cross-trainer) or treadmill (Turbuster)."
+        },
+        "sessionDate": {
+          "type": "string",
+          "description": "Local workout date in YYYY-MM-DD format.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Total workout time in seconds derived from console MM:SS display."
+        },
+        "timeDisplay": {
+          "type": "string",
+          "description": "Console time reading formatted as MM:SS or HH:MM:SS.",
+          "minLength": 3,
+          "maxLength": 10
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Console distance reading in km."
+        },
+        "caloriesKcal": {
+          "type": "number",
+          "description": "Console calories burned reading in kcal."
+        },
+        "rpm": {
+          "type": "number",
+          "description": "Cross-Trainer RPM reading."
+        },
+        "resistanceMode": {
+          "type": "string",
+          "description": "Cross-Trainer resistance level or program indicator (e.g., P or numeric level).",
+          "maxLength": 16
+        },
+        "watt": {
+          "type": "number",
+          "description": "Cross-Trainer Watt power output reading."
+        },
+        "speedKmh": {
+          "type": "number",
+          "description": "Speed reading in km/h."
+        },
+        "pulseBpm": {
+          "type": "number",
+          "description": "Cross-Trainer pulse reading in bpm."
+        },
+        "inclinePct": {
+          "type": "number",
+          "description": "Turbuster Treadmill incline percentage reading."
+        },
+        "heartRateBpm": {
+          "type": "number",
+          "description": "Turbuster Treadmill heart rate reading in bpm."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional workout session note.",
+          "maxLength": 300
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "photo-import"],
+          "description": "Whether logged manually or imported from attached console calibration photos."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "machineType",
+        "sessionDate",
+        "durationSeconds",
+        "timeDisplay",
+        "distanceKm",
+        "caloriesKcal",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerSettings": {
+      "title": "OwnerSettings",
+      "description": "Personal daily cardio targets and habit milestone preferences for the exclusive owner.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 128
+        },
+        "dailyDistanceTargetKm": {
+          "type": "number"
+        },
+        "dailyMinutesTarget": {
+          "type": "number"
+        },
+        "dailyCaloriesTarget": {
+          "type": "number"
+        },
+        "weeklyGymDaysTarget": {
+          "type": "number"
+        },
+        "habitGoalDays": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "dailyDistanceTargetKm",
+        "dailyMinutesTarget",
+        "dailyCaloriesTarget",
+        "updatedAt"
+      ]
+    },
+    "RoutineCheckin": {
+      "title": "RoutineCheckin",
+      "description": "Daily gym routine checklist state (Warm-up, Weightlifting, Cardio, Ending/Cooldown) checked off for a date.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 128
+        },
+        "sessionDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "splitId": {
+          "type": "string",
+          "enum": ["full-body", "push", "pull", "legs-core", "cardio-mix"]
+        },
+        "completedIds": {
+          "type": "array",
+          "description": "List of completed gym routine exercise item IDs for the day."
+        },
+        "totalCount": {
+          "type": "number"
+        },
+        "completedCount": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "sessionDate",
+        "splitId",
+        "completedIds",
+        "totalCount",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StrengthLog": {
+      "title": "StrengthLog",
+      "description": "Individual weightlifting, strength, extra cardio, warm-up, or cooldown item logged by the owner.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 128
+        },
+        "sessionDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["warmup", "weightlifting", "cardio", "ending"]
+        },
+        "exerciseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "exerciseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sets": {
+          "type": "number"
+        },
+        "reps": {
+          "type": "number"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "durationMin": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "sessionDate",
+        "phase",
+        "exerciseId",
+        "exerciseName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomRoutineItem": {
+      "title": "CustomRoutineItem",
+      "description": "Custom gym routine item created by the owner for any workout split and phase.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 128
+        },
+        "splitId": {
+          "type": "string",
+          "enum": ["full-body", "push", "pull", "legs-core", "cardio-mix"]
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["warmup", "weightlifting", "cardio", "ending"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "prescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "defaultSets": {
+          "type": "number"
+        },
+        "defaultReps": {
+          "type": "number"
+        },
+        "defaultWeightKg": {
+          "type": "number"
+        },
+        "defaultMinutes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "splitId",
+        "phase",
+        "title",
+        "prescription",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/machineLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/MachineLog"
+      },
+      "description": "Private cardio machine console logs restricted exclusively to the verified owner Google account."
+    },
+    "/ownerSettings/{uid}": {
+      "schema": {
+        "$ref": "#/entities/OwnerSettings"
+      },
+      "description": "Private daily cardio targets and habit goals for the verified owner."
+    },
+    "/routineCheckins/{checkinId}": {
+      "schema": {
+        "$ref": "#/entities/RoutineCheckin"
+      },
+      "description": "Daily gym routine checklist completion records for the verified owner."
+    },
+    "/strengthLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/StrengthLog"
+      },
+      "description": "Private weightlifting, strength, extra cardio, and cooldown logs for the verified owner."
+    },
+    "/customRoutineItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/CustomRoutineItem"
+      },
+      "description": "User-added custom gym exercises and cooldown items for the verified owner."
+    }
+  }
+}

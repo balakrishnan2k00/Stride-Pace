@@ -1,0 +1,476 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything unless explicitly allowed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'balakrishnan2k00@gmail.com';
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidSplitId(val) {
+      return val is string && val in ['full-body', 'push', 'pull', 'legs-core', 'cardio-mix'];
+    }
+
+    function isValidPhase(val) {
+      return val is string && val in ['warmup', 'weightlifting', 'cardio', 'ending'];
+    }
+
+    function isValidMachineLog(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'machineType',
+          'sessionDate',
+          'durationSeconds',
+          'timeDisplay',
+          'distanceKm',
+          'caloriesKcal',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'machineType',
+          'sessionDate',
+          'durationSeconds',
+          'timeDisplay',
+          'distanceKm',
+          'caloriesKcal',
+          'rpm',
+          'resistanceMode',
+          'watt',
+          'speedKmh',
+          'pulseBpm',
+          'inclinePct',
+          'heartRateBpm',
+          'notes',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && data.ownerEmail is string
+        && data.ownerEmail == 'balakrishnan2k00@gmail.com'
+        && data.machineType is string
+        && data.machineType in ['elliptical', 'treadmill']
+        && isValidDateString(data.sessionDate)
+        && data.durationSeconds is number
+        && data.durationSeconds >= 1
+        && data.durationSeconds <= 43200
+        && data.timeDisplay is string
+        && data.timeDisplay.size() >= 3
+        && data.timeDisplay.size() <= 10
+        && data.distanceKm is number
+        && data.distanceKm >= 0
+        && data.distanceKm <= 200
+        && data.caloriesKcal is number
+        && data.caloriesKcal >= 0
+        && data.caloriesKcal <= 10000
+        && data.source is string
+        && data.source in ['manual', 'photo-import']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('rpm' in data) || (data.rpm is number && data.rpm >= 0 && data.rpm <= 300))
+        && (!('resistanceMode' in data) || (data.resistanceMode is string && data.resistanceMode.size() >= 1 && data.resistanceMode.size() <= 16))
+        && (!('watt' in data) || (data.watt is number && data.watt >= 0 && data.watt <= 3000))
+        && (!('speedKmh' in data) || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 60))
+        && (!('pulseBpm' in data) || (data.pulseBpm is number && data.pulseBpm >= 0 && data.pulseBpm <= 250))
+        && (!('inclinePct' in data) || (data.inclinePct is number && data.inclinePct >= 0 && data.inclinePct <= 100))
+        && (!('heartRateBpm' in data) || (data.heartRateBpm is number && data.heartRateBpm >= 0 && data.heartRateBpm <= 250))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    function isValidOwnerSettings(data, uid) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'dailyDistanceTargetKm',
+          'dailyMinutesTarget',
+          'dailyCaloriesTarget',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'dailyDistanceTargetKm',
+          'dailyMinutesTarget',
+          'dailyCaloriesTarget',
+          'weeklyGymDaysTarget',
+          'habitGoalDays',
+          'updatedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.ownerEmail is string
+        && data.ownerEmail == 'balakrishnan2k00@gmail.com'
+        && data.dailyDistanceTargetKm is number
+        && data.dailyDistanceTargetKm >= 0.1
+        && data.dailyDistanceTargetKm <= 100
+        && data.dailyMinutesTarget is number
+        && data.dailyMinutesTarget >= 5
+        && data.dailyMinutesTarget <= 600
+        && data.dailyCaloriesTarget is number
+        && data.dailyCaloriesTarget >= 10
+        && data.dailyCaloriesTarget <= 10000
+        && (!('weeklyGymDaysTarget' in data) || (data.weeklyGymDaysTarget is number && data.weeklyGymDaysTarget >= 1 && data.weeklyGymDaysTarget <= 7))
+        && (!('habitGoalDays' in data) || (data.habitGoalDays is number && data.habitGoalDays >= 7 && data.habitGoalDays <= 365))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutineCheckin(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'sessionDate',
+          'splitId',
+          'completedIds',
+          'totalCount',
+          'completedCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'sessionDate',
+          'splitId',
+          'completedIds',
+          'totalCount',
+          'completedCount',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && data.ownerEmail is string
+        && data.ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidDateString(data.sessionDate)
+        && isValidSplitId(data.splitId)
+        && data.completedIds is list
+        && data.completedIds.size() <= 80
+        && (data.completedIds.size() == 0 || (data.completedIds[0] is string && data.completedIds[0].size() <= 80))
+        && data.totalCount is number
+        && data.totalCount >= 1
+        && data.totalCount <= 80
+        && data.completedCount is number
+        && data.completedCount >= 0
+        && data.completedCount <= 80
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStrengthLog(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'sessionDate',
+          'phase',
+          'exerciseId',
+          'exerciseName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'sessionDate',
+          'phase',
+          'exerciseId',
+          'exerciseName',
+          'sets',
+          'reps',
+          'weightKg',
+          'durationMin',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && data.ownerEmail is string
+        && data.ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidDateString(data.sessionDate)
+        && isValidPhase(data.phase)
+        && data.exerciseId is string
+        && data.exerciseId.size() >= 1
+        && data.exerciseId.size() <= 64
+        && data.exerciseName is string
+        && data.exerciseName.size() >= 1
+        && data.exerciseName.size() <= 80
+        && (!('sets' in data) || (data.sets is number && data.sets >= 1 && data.sets <= 30))
+        && (!('reps' in data) || (data.reps is number && data.reps >= 1 && data.reps <= 200))
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 500))
+        && (!('durationMin' in data) || (data.durationMin is number && data.durationMin >= 1 && data.durationMin <= 300))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomRoutineItem(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'splitId',
+          'phase',
+          'title',
+          'prescription',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'splitId',
+          'phase',
+          'title',
+          'prescription',
+          'defaultSets',
+          'defaultReps',
+          'defaultWeightKg',
+          'defaultMinutes',
+          'createdAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && data.ownerEmail is string
+        && data.ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidSplitId(data.splitId)
+        && isValidPhase(data.phase)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.prescription is string
+        && data.prescription.size() >= 1
+        && data.prescription.size() <= 60
+        && (!('defaultSets' in data) || (data.defaultSets is number && data.defaultSets >= 1 && data.defaultSets <= 30))
+        && (!('defaultReps' in data) || (data.defaultReps is number && data.defaultReps >= 1 && data.defaultReps <= 200))
+        && (!('defaultWeightKg' in data) || (data.defaultWeightKg is number && data.defaultWeightKg >= 0 && data.defaultWeightKg <= 500))
+        && (!('defaultMinutes' in data) || (data.defaultMinutes is number && data.defaultMinutes >= 1 && data.defaultMinutes <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    match /machineLogs/{logId} {
+      allow get: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+
+      allow list: if isVerifiedOwner()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(logId)
+        && isValidMachineLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidMachineLog(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'machineType',
+          'sessionDate',
+          'durationSeconds',
+          'timeDisplay',
+          'distanceKm',
+          'caloriesKcal',
+          'rpm',
+          'resistanceMode',
+          'watt',
+          'speedKmh',
+          'pulseBpm',
+          'inclinePct',
+          'heartRateBpm',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+    }
+
+    match /ownerSettings/{uid} {
+      allow get: if isVerifiedOwner()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && (resource == null || (
+          existing().ownerUid == request.auth.uid
+          && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        ));
+
+      allow create: if isVerifiedOwner()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidOwnerSettings(incoming(), uid)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidOwnerSettings(incoming(), uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dailyDistanceTargetKm',
+          'dailyMinutesTarget',
+          'dailyCaloriesTarget',
+          'weeklyGymDaysTarget',
+          'habitGoalDays',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+    }
+
+    match /routineCheckins/{checkinId} {
+      allow get: if isVerifiedOwner()
+        && isValidId(checkinId)
+        && (resource == null || (
+          existing().ownerUid == request.auth.uid
+          && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        ));
+
+      allow list: if isVerifiedOwner()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(checkinId)
+        && isValidRoutineCheckin(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(checkinId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidRoutineCheckin(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sessionDate',
+          'splitId',
+          'completedIds',
+          'totalCount',
+          'completedCount',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner()
+        && isValidId(checkinId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+    }
+
+    match /strengthLogs/{logId} {
+      allow get: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+
+      allow list: if isVerifiedOwner()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(logId)
+        && isValidStrengthLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com'
+        && isValidStrengthLog(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sessionDate',
+          'phase',
+          'exerciseId',
+          'exerciseName',
+          'sets',
+          'reps',
+          'weightKg',
+          'durationMin',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner()
+        && isValidId(logId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+    }
+
+    match /customRoutineItems/{itemId} {
+      allow get: if isVerifiedOwner()
+        && isValidId(itemId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+
+      allow list: if isVerifiedOwner()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedOwner()
+        && isValidId(itemId)
+        && isValidCustomRoutineItem(incoming())
+        && incoming().createdAt == request.time;
+
+      allow delete: if isVerifiedOwner()
+        && isValidId(itemId)
+        && existing().ownerUid == request.auth.uid
+        && existing().ownerEmail == 'balakrishnan2k00@gmail.com';
+    }
+  }
+}
